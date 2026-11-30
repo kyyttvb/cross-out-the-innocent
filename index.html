@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OPERATION: SHADOW — Cross Out the Innocent</title>
+<link rel="icon" type="image/png" href="favicon.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy-deep: #0b1628;
+      --navy-mid: #12233d;
+      --navy-light: #1b3154;
+      --brown-espresso: #3b2417;
+      --brown-leather: #5c3a21;
+      --brown-bronze: #8b5a2b;
+      --brown-warm: #b07d4f;
+      --brown-sand: #d4a373;
+      --parchment: #f5efe6;
+      --stamp-red: #b93829;
+      --badge-gold: #d4a017;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--navy-deep);
+      background-image:
+        radial-gradient(circle at 14% 12%, rgba(27, 49, 84, 0.55) 0%, transparent 48%),
+        radial-gradient(circle at 88% 88%, rgba(139, 90, 43, 0.24) 0%, transparent 48%),
+        linear-gradient(rgba(212, 163, 115, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(212, 163, 115, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+      color: var(--parchment);
+      min-height: 100vh;
+    }
+
+    .font-mono-spy {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Glossary highlight styling */
+    .vocab-word {
+      border-bottom: 1.5px dotted var(--brown-sand);
+      color: #f3d5b5;
+      cursor: help;
+      font-weight: 600;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .vocab-word:hover {
+      color: #ffd166;
+      border-bottom-color: #ffd166;
+    }
+    .paper-card .vocab-word {
+      color: #12233d;
+      border-bottom-color: #8b5a2b;
+    }
+    .paper-card .vocab-word:hover {
+      color: #8b5a2b;
+      border-bottom-color: #12233d;
+    }
+
+    /* Suspect Card */
+    .suspect-card {
+      background: linear-gradient(180deg, #faf6ef 0%, #efe6d8 100%);
+      color: #182232;
+      border: 2px solid var(--brown-warm);
+      border-radius: 14px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.3s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+    .suspect-card:hover:not(.is-innocent):not(.is-guilty):not(.is-accomplice) {
+      transform: translateY(-4px);
+      border-color: var(--brown-sand);
+      box-shadow: 0 14px 28px -6px rgba(5, 11, 22, 0.65), 0 0 0 2px rgba(212, 163, 115, 0.45);
+    }
+
+    .suspect-card.is-innocent {
+      opacity: 0.6;
+      filter: saturate(0.42);
+      cursor: default;
+      border-color: #6b5d52;
+    }
+
+    .suspect-card.is-guilty {
+      border: 3px solid var(--badge-gold);
+      box-shadow: 0 0 24px rgba(212, 160, 23, 0.45);
+      cursor: default;
+    }
+
+    .suspect-card.is-accomplice {
+      border: 3px solid var(--navy-light);
+      box-shadow: 0 0 24px rgba(212, 163, 115, 0.45);
+      cursor: default;
+    }
+
+    /* Portrait Styling */
+    .portrait-img {
+      object-fit: cover;
+      object-position: top center;
+    }
+
+    /* Magnifying Glass Zoom Button */
+    .zoom-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 25;
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: rgba(18, 35, 61, 0.92);
+      border: 1.5px solid var(--brown-sand);
+      color: #f5efe6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+      box-shadow: 0 3px 8px rgba(11, 22, 40, 0.35);
+    }
+    .zoom-btn:hover {
+      background: var(--brown-bronze);
+      border-color: #f5efe6;
+      transform: scale(1.1);
+    }
+
+    /* Stamp Animations */
+    @keyframes stampSlam {
+      0% { transform: translate(-50%, -50%) scale(2.4) rotate(-22deg); opacity: 0; }
+      65% { transform: translate(-50%, -50%) scale(0.92) rotate(-13deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1) rotate(-15deg); opacity: 0.94; }
+    }
+
+    .stamp-overlay {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-15deg);
+      pointer-events: none;
+      z-index: 20;
+      animation: stampSlam 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .stamp-innocent {
+      border: 4px solid #b93829;
+      color: #b93829;
+      background: rgba(245, 239, 230, 0.9);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(185, 56, 41, 0.35);
+    }
+
+    .stamp-guilty {
+      border: 4px solid #9a6510;
+      color: #7c4d08;
+      background: rgba(254, 243, 199, 0.95);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 1.02rem;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(212, 160, 23, 0.45);
+    }
+
+    .stamp-accomplice {
+      border: 4px solid #12233d;
+      color: #12233d;
+      background: rgba(235, 224, 206, 0.96);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 1.02rem;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      box-shadow: 0 4px 16px rgba(18, 35, 61, 0.4);
+    }
+
+    /* Shake animation for wrong suspect */
+    @keyframes cardShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px) rotate(-1deg); }
+      40% { transform: translateX(7px) rotate(1deg); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .shake-error {
+      animation: cardShake 0.42s ease-in-out;
+      border-color: #b93829 !important;
+    }
+
+    /* Modal fade in */
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .modal-pop {
+      animation: fadeInScale 0.22s ease-out forwards;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0b1628; }
+    ::-webkit-scrollbar-thumb { background: #3b2417; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8b5a2b; }
+  </style>
+</head>
+<body class="p-3 sm:p-5">
+
+  <!-- Main Container -->
+  <div class="max-w-7xl mx-auto space-y-4">
+
+    <!-- TOP CONTROL BAR -->
+    <header class="bg-[#12233d]/95 border border-[#5c3a21] rounded-2xl p-3 sm:p-4 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Title & Badge -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-[#0b1628] border-2 border-[#d4a373] flex items-center justify-center shrink-0 shadow-md">
+            <svg class="w-6 h-6 text-[#d4a373]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="font-mono-spy text-base sm:text-xl font-extrabold tracking-wider text-[#f5efe6]">
+                OPERATION: <span class="text-[#d4a373]">SHADOW</span>
+              </h1>
+              <span class="font-mono-spy text-[10px] sm:text-xs px-2 py-0.5 rounded bg-[#5c3a21]/50 border border-[#b07d4f]/70 text-[#f5efe6] uppercase tracking-widest">
+                Top Secret
+              </span>
+            </div>
+            <p class="text-xs text-[#b7c4d6]">Cross Out the Innocent · Modals of Deduction (B1)</p>
+          </div>
+        </div>
+
+        <!-- Action Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Mode Switcher -->
+          <div class="flex items-center bg-[#0b1628] border border-[#3b2417] rounded-xl p-1" role="group" aria-label="Game Mode">
+            <button id="btnModeInteractive" onclick="setMode('interactive')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-[#8b5a2b] text-[#f5efe6] shadow cursor-pointer">
+              Interactive Mode
+            </button>
+            <button id="btnModeSpeaking" onclick="setMode('speaking')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-[#b7c4d6] hover:text-white cursor-pointer">
+              Speaking Mode
+            </button>
+          </div>
+
+          <!-- Grammar Cheat Sheet -->
+          <button onclick="openGrammarModal()" class="px-3 py-2 rounded-xl bg-[#5c3a21] hover:bg-[#8b5a2b] border border-[#b07d4f]/60 text-[#f5efe6] text-xs font-bold flex items-center gap-1.5 transition-all shadow cursor-pointer">
+            <span>📘</span>
+            <span>Grammar Cheat Sheet</span>
+          </button>
+
+          <!-- Restart -->
+          <button onclick="resetGame()" class="px-3 py-2 rounded-xl bg-[#1b3154] hover:bg-[#254270] border border-[#5c3a21] text-[#f5efe6] text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer">
+            <span>↺</span>
+            <span>Restart</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Tracker -->
+      <div class="mt-3 pt-3 border-t border-[#22395c] flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1" id="progressBar">
+        <!-- Populated by JS -->
+      </div>
+    </header>
+
+    <!-- EVIDENCE / CLUE PANEL -->
+    <section id="cluePanel" class="bg-gradient-to-r from-[#12233d] via-[#1b3154] to-[#23324a] border-2 border-[#b07d4f]/80 rounded-2xl p-4 sm:p-5 shadow-2xl relative overflow-hidden">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="space-y-1.5 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="clueTag" class="font-mono-spy text-xs font-extrabold uppercase tracking-widest px-2.5 py-1 rounded-md bg-[#d4a373] text-[#0b1628]">
+              CLUE #1 — OFFICIAL LOGS
+            </span>
+            <span id="clueTargetCounter" class="font-mono-spy text-xs font-bold px-2.5 py-1 rounded-md bg-[#0b1628]/75 border border-[#b07d4f]/50 text-[#f3d5b5]">
+              Remaining to cross out: 2
+            </span>
+          </div>
+          <p id="clueText" class="text-sm sm:text-base text-[#f5efe6] leading-relaxed font-medium">
+            <!-- Populated by JS -->
+          </p>
+        </div>
+
+        <div class="shrink-0 bg-[#0b1628]/65 border border-[#b07d4f]/40 rounded-xl px-3.5 py-2.5 text-xs text-[#d9e2ec] max-w-xs">
+          <div class="font-mono-spy text-[11px] uppercase tracking-wider text-[#d4a373] font-bold mb-1">Mission Rule</div>
+          <p id="clueInstruction">Click the innocent suspects below to cross them out using <strong class="text-white">can't</strong>.</p>
+        </div>
+      </div>
+
+      <!-- Inline Feedback Banner -->
+      <div id="feedbackBanner" class="hidden mt-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2">
+        <span id="feedbackText"></span>
+        <button onclick="hideFeedback()" class="text-xs opacity-75 hover:opacity-100 font-bold px-1.5 cursor-pointer">✕</button>
+      </div>
+    </section>
+
+    <!-- 4x2 SUSPECT BOARD -->
+    <main>
+      <div class="flex items-center justify-between mb-2 px-1 flex-wrap gap-2">
+        <span class="font-mono-spy text-xs uppercase tracking-widest text-[#d4a373]">
+          Suspect Dossiers (8 Agents) · Click 🔍 to zoom · Click dotted words for glossary
+        </span>
+        <span id="accuracyBadge" class="font-mono-spy text-xs text-[#b7c4d6]">
+          Mistakes: 0
+        </span>
+      </div>
+      <div id="suspectGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <!-- 8 Suspect Cards rendered by JS -->
+      </div>
+    </main>
+
+  </div>
+
+  <!-- VOCABULARY MINI-TOOLTIP -->
+  <div id="vocabTooltip" class="fixed z-[60] hidden max-w-xs bg-[#0b1628] border-2 border-[#d4a373] text-[#f5efe6] rounded-xl px-3.5 py-2.5 shadow-2xl pointer-events-none">
+    <div id="tooltipWord" class="font-mono-spy text-xs font-bold text-[#d4a373] uppercase tracking-wider"></div>
+    <div id="tooltipUa" class="text-sm font-semibold text-white mt-0.5"></div>
+    <div id="tooltipEn" class="text-xs text-[#b7c4d6] mt-1 italic"></div>
+  </div>
+
+  <!-- ENLARGED DOSSIER ZOOM MODAL -->
+  <div id="zoomModal" class="fixed inset-0 z-50 hidden bg-[#070f1c]/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeZoomModal()">
+    <div class="modal-pop bg-[#f5efe6] text-[#182232] border-4 border-[#5c3a21] rounded-2xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl space-y-5 relative" onclick="event.stopPropagation()">
+      <!-- Header -->
+      <div class="flex items-start justify-between gap-3 border-b-2 border-[#d4a373] pb-3">
+        <div>
+          <span class="font-mono-spy text-xs font-bold uppercase tracking-widest text-[#8b5a2b]">Enlarged Suspect Dossier</span>
+          <div class="flex items-center gap-2.5 flex-wrap mt-1">
+            <h2 id="zoomName" class="font-mono-spy text-2xl sm:text-3xl font-extrabold text-[#12233d]">Agent Name</h2>
+            <span id="zoomStatusBadge" class="font-mono-spy text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg">Active Suspect</span>
+          </div>
+        </div>
+        <button onclick="closeZoomModal()" aria-label="Close enlarged dossier" class="w-9 h-9 rounded-xl bg-[#12233d] hover:bg-[#5c3a21] text-[#f5efe6] text-lg font-bold flex items-center justify-center transition-colors cursor-pointer shrink-0">
+          ✕
+        </button>
+      </div>
+
+      <!-- Content: Large Portrait + Details -->
+      <div class="flex flex-col sm:flex-row gap-5 items-center sm:items-start">
+        <div id="zoomPortraitBox" class="w-44 h-44 sm:w-52 sm:h-52 rounded-2xl overflow-hidden border-4 border-[#12233d] bg-[#12233d] shrink-0 shadow-lg flex items-center justify-center">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="flex-1 space-y-3 w-full paper-card text-sm sm:text-base">
+          <div class="bg-white/90 border border-[#d4a373] rounded-xl p-3">
+            <div class="font-mono-spy text-[11px] uppercase tracking-wider font-bold text-[#8b5a2b]">Disguise / Look</div>
+            <div id="zoomLook" class="font-semibold text-[#12233d] mt-0.5"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-white/90 border border-[#d4a373] rounded-xl p-3">
+              <div class="font-mono-spy text-[11px] uppercase tracking-wider font-bold text-[#8b5a2b]">Gadget / Item</div>
+              <div id="zoomGadget" class="font-semibold text-[#12233d] mt-0.5"></div>
+            </div>
+            <div class="bg-white/90 border border-[#d4a373] rounded-xl p-3">
+              <div class="font-mono-spy text-[11px] uppercase tracking-wider font-bold text-[#8b5a2b]">Dominant Hand</div>
+              <div id="zoomHand" class="font-semibold text-[#12233d] mt-0.5"></div>
+            </div>
+          </div>
+
+          <div class="bg-[#ebe1d1] border-l-4 border-[#12233d] rounded-xl p-3.5">
+            <div class="font-mono-spy text-[11px] uppercase tracking-wider font-bold text-[#12233d]">Alibi at Midnight (00:00)</div>
+            <div id="zoomAlibi" class="text-[#1f2c3f] font-medium mt-1 leading-relaxed"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer Close Button -->
+      <div class="pt-1">
+        <button onclick="closeZoomModal()" class="w-full py-3 rounded-xl bg-[#12233d] hover:bg-[#1b3154] text-[#f5efe6] font-bold text-sm uppercase tracking-wider transition-all shadow cursor-pointer">
+          Close Dossier (Esc)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEDUCTION BUILDER / SPEAKING MODAL -->
+  <div id="actionModal" class="fixed inset-0 z-40 hidden bg-[#070f1c]/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-pop bg-[#12233d] border-2 border-[#b07d4f] rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3 border-b border-[#243b5e] pb-3">
+        <div>
+          <span id="modalBadge" class="font-mono-spy text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-[#0b1628] text-[#d4a373] border border-[#8b5a2b]">
+            Deduction Check
+          </span>
+          <h2 id="modalTitle" class="font-mono-spy text-lg font-extrabold text-[#f5efe6] mt-1">
+            Agent Name
+          </h2>
+        </div>
+        <button onclick="closeActionModal()" class="text-[#b7c4d6] hover:text-white text-xl font-bold px-2 py-0.5 rounded-lg hover:bg-[#1b3154] cursor-pointer">✕</button>
+      </div>
+
+      <!-- Interactive Mode Body -->
+      <div id="interactiveBody" class="space-y-4">
+        <p id="modalPrompt" class="text-sm text-[#d9e2ec]">
+          Complete your logical deduction to stamp this dossier:
+        </p>
+
+        <!-- Step 1: Choose Modal Verb -->
+        <div>
+          <label class="block font-mono-spy text-xs uppercase tracking-wider text-[#d4a373] mb-2">
+            1. Choose the correct Modal Verb:
+          </label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="modalVerbChoices">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Step 2: Choose Reason -->
+        <div>
+          <label class="block font-mono-spy text-xs uppercase tracking-wider text-[#d4a373] mb-2">
+            2. Choose the matching proof ("because..."):
+          </label>
+          <div class="space-y-2" id="reasonChoices">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Grammar Trap / Error Message inside Modal -->
+        <div id="modalFeedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium"></div>
+
+        <!-- Submit Button -->
+        <button id="btnSubmitDeduction" onclick="submitDeduction()" class="w-full py-3 rounded-xl bg-[#8b5a2b] hover:bg-[#a66d35] text-[#f5efe6] font-bold text-sm tracking-wide transition-all shadow-lg cursor-pointer">
+          Confirm Deduction &amp; Stamp Dossier
+        </button>
+      </div>
+
+      <!-- Speaking Mode Body -->
+      <div id="speakingBody" class="hidden space-y-4">
+        <div class="bg-[#0b1628] border border-[#b07d4f]/60 rounded-xl p-4">
+          <div class="font-mono-spy text-xs uppercase tracking-wider text-[#d4a373] font-bold mb-1.5">
+            🎙️ Speaking Prompt (Say Aloud!)
+          </div>
+          <p id="speakingPromptText" class="text-base text-white font-semibold leading-relaxed"></p>
+          <p id="speakingHintText" class="text-xs text-[#b7c4d6] mt-2 italic"></p>
+        </div>
+        <button id="btnSpeakingStamp" onclick="confirmSpeakingStamp()" class="w-full py-3 rounded-xl bg-[#b93829] hover:bg-[#cf4232] text-white font-bold text-sm tracking-wide transition-all shadow-lg cursor-pointer">
+          Stamp INNOCENT ❌
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 50/50 CHECKPOINT MODAL (After Clue #4) -->
+  <div id="checkpointModal" class="fixed inset-0 z-40 hidden bg-[#070f1c]/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-pop bg-[#12233d] border-2 border-[#d4a373] rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center gap-2">
+        <span class="font-mono-spy text-xs font-extrabold uppercase tracking-widest px-2.5 py-1 rounded bg-[#d4a373] text-[#0b1628]">
+          50/50 Deduction Checkpoint
+        </span>
+      </div>
+      <h2 class="font-mono-spy text-xl font-extrabold text-white">
+        Only TWO Suspects Remain!
+      </h2>
+      <p class="text-sm text-[#d9e2ec] leading-relaxed">
+        Only <strong class="text-[#f3d5b5]">Agent Raven</strong> and <strong class="text-[#f3d5b5]">Agent Onyx</strong> are left on the board! We aren't 100% sure yet — it's a 50/50 possibility.
+      </p>
+      <div class="bg-[#0b1628] border border-[#5c3a21] rounded-xl p-4 text-center">
+        <p class="text-base font-semibold text-white">
+          "It <span class="inline-block border-b-2 border-[#d4a373] px-3 text-[#d4a373] font-mono-spy">______</span> be Agent Raven or Agent Onyx!"
+        </p>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="checkCheckpoint('must')" class="py-2.5 px-3 rounded-xl bg-[#1b3154] hover:bg-[#274472] border border-[#5c3a21] font-mono-spy font-bold text-sm text-white cursor-pointer">must</button>
+        <button onclick="checkCheckpoint('might / could')" class="py-2.5 px-3 rounded-xl bg-[#1b3154] hover:bg-[#274472] border border-[#5c3a21] font-mono-spy font-bold text-sm text-white cursor-pointer">might / could</button>
+        <button onclick="checkCheckpoint('can\'t')" class="py-2.5 px-3 rounded-xl bg-[#1b3154] hover:bg-[#274472] border border-[#5c3a21] font-mono-spy font-bold text-sm text-white cursor-pointer">can't</button>
+        <button onclick="checkCheckpoint('mustn\'t')" class="py-2.5 px-3 rounded-xl bg-[#1b3154] hover:bg-[#274472] border border-[#5c3a21] font-mono-spy font-bold text-sm text-white cursor-pointer">mustn't</button>
+      </div>
+      <div id="checkpointFeedback" class="hidden rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium"></div>
+    </div>
+  </div>
+
+  <!-- PLOT TWIST TRANSITION MODAL -->
+  <div id="twistModal" class="fixed inset-0 z-40 hidden bg-[#070f1c]/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-pop bg-gradient-to-b from-[#12233d] to-[#0b1628] border-2 border-[#d4a373] rounded-2xl max-w-lg w-full p-6 shadow-2xl text-center space-y-4">
+      <div class="inline-block font-mono-spy text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-[#b93829] text-white">
+        ⚠️ Breaking Alert — Plot Twist!
+      </div>
+      <h2 class="font-mono-spy text-2xl font-extrabold text-[#d4a373]">
+        AGENT ONYX CAUGHT!
+      </h2>
+      <p class="text-sm text-[#e2e8f0] leading-relaxed">
+        Brilliant deduction! <strong class="text-white">Agent Onyx</strong> is the double agent! <br><br>
+        <strong class="text-[#f3d5b5]">WAIT A SECOND!</strong> During interrogation, Onyx confessed that she didn't work alone — she had an <strong class="text-[#d4a373]">accomplice</strong> who helped her get past the front gate!
+      </p>
+      <p class="text-xs text-[#b7c4d6]">
+        The other 7 suspect dossiers have been re-opened for inspection. Read Clue #6 and catch the accomplice!
+      </p>
+      <button onclick="startBonusRound()" class="w-full py-3 rounded-xl bg-[#d4a373] hover:bg-[#e2b68a] text-[#0b1628] font-extrabold text-sm uppercase tracking-wider transition-all shadow-lg cursor-pointer">
+        Open Bonus Clue #6 →
+      </button>
+    </div>
+  </div>
+
+  <!-- GRAMMAR CHEAT SHEET MODAL -->
+  <div id="grammarModal" class="fixed inset-0 z-50 hidden bg-[#070f1c]/85 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeGrammarModal()">
+    <div class="modal-pop bg-[#f5efe6] text-[#182232] border-4 border-[#12233d] rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b-2 border-[#b07d4f] pb-3">
+        <div>
+          <span class="font-mono-spy text-[11px] font-bold uppercase tracking-widest text-[#8b5a2b]">Agent's Field Guide</span>
+          <h2 class="font-mono-spy text-xl font-extrabold text-[#12233d]">MODALS OF DEDUCTION</h2>
+        </div>
+        <button onclick="closeGrammarModal()" class="text-[#8b5a2b] hover:text-[#12233d] text-xl font-bold px-2 cursor-pointer">✕</button>
+      </div>
+
+      <div class="space-y-2.5 text-sm">
+        <div class="p-3 rounded-xl bg-[#e3eaf5] border-l-4 border-[#12233d]">
+          <div class="font-mono-spy font-extrabold text-[#12233d]">MUST — 100% sure it is TRUE</div>
+          <p class="text-xs text-[#22324a] mt-0.5">Strong proof! <em>"It <strong>must</strong> be Agent Onyx because she has black sunglasses and a laptop."</em></p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-[#ede6dc] border-l-4 border-[#8b5a2b]">
+          <div class="font-mono-spy font-extrabold text-[#5c3a21]">MIGHT / COULD — 50% possible</div>
+          <p class="text-xs text-[#3b2417] mt-0.5">Maybe yes, maybe no. <em>"It <strong>might</strong> be Agent Raven or Agent Onyx."</em></p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-[#f9e8e6] border-l-4 border-[#b93829]">
+          <div class="font-mono-spy font-extrabold text-[#b93829]">CAN'T — 100% sure it is NOT true (0%)</div>
+          <p class="text-xs text-[#5c211b] mt-0.5">Impossible! <em>"It <strong>can't</strong> be Agent Atlas because he was in Paris."</em></p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-[#fdf3d7] border-2 border-[#b07d4f]">
+          <div class="font-mono-spy font-extrabold text-[#7c4d08] text-xs uppercase">⚠️ #1 Grammar Trap!</div>
+          <p class="text-xs text-[#5c3d0b] mt-1">
+            <strong>NEVER</strong> use <em>mustn't</em> for logical deduction! The opposite of <strong>must</strong> is <strong>can't</strong>.<br>
+            ❌ <span class="line-through">It mustn't be Atlas.</span> → ✅ <strong>It can't be Atlas.</strong>
+          </p>
+        </div>
+      </div>
+
+      <button onclick="closeGrammarModal()" class="w-full py-2.5 rounded-xl bg-[#12233d] hover:bg-[#1b3154] text-white font-bold text-sm cursor-pointer">
+        Got It, Back to Mission
+      </button>
+    </div>
+  </div>
+
+  <!-- MISSION ACCOMPLISHED SUMMARY MODAL -->
+  <div id="victoryModal" class="fixed inset-0 z-50 hidden bg-[#070f1c]/85 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="modal-pop bg-[#f5efe6] text-[#182232] border-4 border-[#b07d4f] rounded-2xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl space-y-5 my-auto">
+      <div class="text-center border-b-2 border-[#d4a373] pb-4">
+        <div class="inline-block font-mono-spy text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded bg-[#12233d] text-[#d4a373] mb-2">
+          Case Closed · Top Secret Report
+        </div>
+        <h2 class="font-mono-spy text-2xl sm:text-3xl font-extrabold text-[#12233d]">
+          MISSION ACCOMPLISHED!
+        </h2>
+        <div class="mt-2 flex items-center justify-center gap-3 flex-wrap">
+          <span id="rankBadge" class="px-3 py-1 rounded-full bg-[#8b5a2b] text-[#f5efe6] font-mono-spy font-extrabold text-xs uppercase">
+            Rank: Master Detective
+          </span>
+          <span id="finalStats" class="px-3 py-1 rounded-full bg-[#12233d] text-[#f5efe6] font-mono-spy text-xs">
+            Mistakes: 0
+          </span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="bg-white border-2 border-[#d4a017] rounded-xl p-3.5 flex items-center gap-3">
+          <div id="victoryOnyxImg" class="w-16 h-16 rounded-xl overflow-hidden border-2 border-[#b07d4f] bg-[#12233d] shrink-0 flex items-center justify-center"></div>
+          <div>
+            <div class="font-mono-spy text-[11px] uppercase font-bold text-[#8b5a2b]">Double Agent Caught</div>
+            <div class="font-mono-spy text-base font-extrabold text-[#12233d] mt-0.5">Agent Onyx</div>
+            <p class="text-xs text-[#475569] mt-0.5">Left-handed, hacking laptop, cleaner's uniform &amp; black sunglasses.</p>
+          </div>
+        </div>
+        <div class="bg-white border-2 border-[#12233d] rounded-xl p-3.5 flex items-center gap-3">
+          <div id="victoryIrisImg" class="w-16 h-16 rounded-xl overflow-hidden border-2 border-[#12233d] bg-[#12233d] shrink-0 flex items-center justify-center"></div>
+          <div>
+            <div class="font-mono-spy text-[11px] uppercase font-bold text-[#8b5a2b]">Accomplice Caught</div>
+            <div class="font-mono-spy text-base font-extrabold text-[#12233d] mt-0.5">Agent Iris</div>
+            <p class="text-xs text-[#475569] mt-0.5">Dropped her Fake ID and a white button from her doctor's coat.</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="font-mono-spy text-xs font-extrabold uppercase tracking-wider text-[#12233d] mb-2">
+          Your Key Deduction Sentences:
+        </div>
+        <ul id="recapList" class="space-y-1.5 text-xs sm:text-sm bg-white border border-[#d4a373] rounded-xl p-3.5 max-h-44 overflow-y-auto">
+          <!-- Populated by JS -->
+        </ul>
+      </div>
+
+      <button onclick="resetGame()" class="w-full py-3 rounded-xl bg-[#12233d] hover:bg-[#1b3154] text-[#f5efe6] font-bold text-sm uppercase tracking-wider transition-all shadow-lg cursor-pointer">
+        Play Operation: Shadow Again ↺
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. GLOSSARY DATA (Ukrainian translation + simple English)
+    // =========================================================
+    const VOCAB_GLOSSARY = {
+      "alibi": {
+        ua: "алібі (доказ, що людина була в іншому місці)",
+        en: "Proof that you were somewhere else when a crime happened."
+      },
+      "alibis": {
+        ua: "алібі (множина)",
+        en: "Proofs that suspects were in another place."
+      },
+      "surveillance": {
+        ua: "стеження, відеоспостереження",
+        en: "Watching people or places closely using cameras."
+      },
+      "fingerprint": {
+        ua: "відбиток пальця",
+        en: "The unique mark left by a person's finger."
+      },
+      "laser grid": {
+        ua: "лазерна сітка (сигналізація)",
+        en: "A security system made of crossing laser beams."
+      },
+      "infiltrate": {
+        ua: "проникнути (на базу / в організацію)",
+        en: "To secretly enter an enemy base or secure room."
+      },
+      "accomplice": {
+        ua: "спільник",
+        en: "A person who helps someone commit a crime."
+      },
+      "undercover": {
+        ua: "під прикриттям",
+        en: "Working secretly using a false identity."
+      },
+      "disguise": {
+        ua: "маскування",
+        en: "Clothes or glasses used to hide who you really are."
+      },
+      "classified": {
+        ua: "засекречений",
+        en: "Officially secret; only special agents can see it."
+      },
+      "fake ID": {
+        ua: "підроблене посвідчення",
+        en: "A false passport or badge with another name/photo."
+      },
+      "interrogated": {
+        ua: "допитаний / на допиті",
+        en: "Asked tough questions to find out the truth."
+      },
+      "double agent": {
+        ua: "подвійний агент",
+        en: "A spy who secretly works for the enemy side too."
+      }
+    };
+
+    function highlightVocab(text) {
+      const terms = Object.keys(VOCAB_GLOSSARY).sort((a, b) => b.length - a.length);
+      const regex = new RegExp(`\\b(${terms.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'gi');
+      return text.replace(regex, (match) => {
+        const key = terms.find(t => t.toLowerCase() === match.toLowerCase());
+        return `<span class="vocab-word" data-vocab="${key}" onclick="showVocabTooltip(event, '${key}')">${match}</span>`;
+      });
+    }
+
+    // =========================================================
+    // 2. SUSPECTS DATA (Updated Names, .jfif Portraits & Genders)
+    //    Raven = Male (he/him) | Onyx = Female (she/her)
+    // =========================================================
+    const SUSPECTS = [
+      {
+        id: "lynx",
+        name: "Agent Lynx",
+        initials: "AL",
+        image: "Lynx.jfif",
+        look: "Leather jacket, black sunglasses",
+        gadget: "Fake ID",
+        hand: "Left",
+        alibi: "Says he was undercover at a café (no witnesses)"
+      },
+      {
+        id: "atlas",
+        name: "Agent Atlas",
+        initials: "AA",
+        image: "Atlas.jfif",
+        look: "Regular glasses",
+        gadget: "Hacking laptop",
+        hand: "Right",
+        alibi: "Caught on airport surveillance in Paris at 23:55"
+      },
+      {
+        id: "raven",
+        name: "Agent Raven",
+        initials: "AR",
+        image: "Raven.jfif",
+        look: "Cleaner's uniform, baseball cap (no glasses)",
+        gadget: "Hacking laptop",
+        hand: "Left",
+        alibi: "Says he was sleeping alone at home"
+      },
+      {
+        id: "orion",
+        name: "Agent Orion",
+        initials: "AO",
+        image: "Orion.jfif",
+        look: "Red scarf, black sunglasses",
+        gadget: "Laser-cutting watch",
+        hand: "Right",
+        alibi: "Says he was fixing his motorcycle (no witnesses)"
+      },
+      {
+        id: "iris",
+        name: "Agent Iris",
+        initials: "AI",
+        image: "Iris.jfif",
+        look: "Doctor's white coat, regular glasses",
+        gadget: "Fake ID",
+        hand: "Left",
+        alibi: "Says she was at a secret meeting (no witnesses)"
+      },
+      {
+        id: "vector",
+        name: "Agent Vector",
+        initials: "AV",
+        image: "Vector.jfif",
+        look: "Grey coat, baseball cap (no glasses)",
+        gadget: "Grappling hook",
+        hand: "Right",
+        alibi: "Being interrogated by the Boss (23:30 – 00:30)"
+      },
+      {
+        id: "onyx",
+        name: "Agent Onyx",
+        initials: "AO",
+        image: "Onyx.jfif",
+        look: "Cleaner's uniform, black sunglasses",
+        gadget: "Hacking laptop",
+        hand: "Left",
+        alibi: "Says she was on a night train (lost her ticket)"
+      },
+      {
+        id: "vega",
+        name: "Agent Vega",
+        initials: "AV",
+        image: "Vega.jfif",
+        look: "Black hoodie, regular glasses",
+        gadget: "Laser-cutting watch",
+        hand: "Left",
+        alibi: "Says she was walking her dog (no witnesses)"
+      }
+    ];
+
+    // Helper to render portrait <img> with graceful SVG/initials fallback onerror
+    function renderPortraitHTML(suspect, sizeClasses) {
+      return `
+        <div class="${sizeClasses} relative overflow-hidden rounded-xl bg-[#12233d] border-2 border-[#8b5a2b] shrink-0 flex items-center justify-center">
+          <img
+            src="${suspect.image}"
+            alt="${suspect.name}"
+            class="w-full h-full portrait-img"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+          />
+          <div style="display:none;" class="w-full h-full flex-col items-center justify-center bg-gradient-to-b from-[#1b3154] to-[#0b1628] text-[#d4a373] p-1">
+            <svg class="w-1/2 h-1/2 opacity-80" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+            </svg>
+            <span class="font-mono-spy text-[11px] font-extrabold tracking-widest mt-0.5">${suspect.initials}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // 3. CLUES & GAME STAGES (Same plot, culprits & updated pronouns)
+    // =========================================================
+    const STAGES = [
+      {
+        id: 1,
+        shortLabel: "Clue 1",
+        tag: "CLUE #1 — OFFICIAL LOGS",
+        text: "Our agency checked the official records. Two suspects have 100% confirmed alibis at midnight.",
+        instruction: "Click the 2 innocent suspects with confirmed alibis to cross them out using <strong>can't</strong>.",
+        actionType: "eliminate",
+        requiredModal: "can't",
+        targets: ["atlas", "vector"],
+        wrongHint: "Hold on, Agent! Check Clue #1 again — does this suspect have a 100% confirmed alibi?",
+        reasons: {
+          atlas: {
+            correct: "he was caught on airport surveillance in Paris at 23:55.",
+            distractors: [
+              "he is wearing a cleaner's uniform.",
+              "he has a laser-cutting watch."
+            ]
+          },
+          vector: {
+            correct: "he was being interrogated by the Boss at midnight.",
+            distractors: [
+              "he is left-handed.",
+              "he wears black sunglasses."
+            ]
+          }
+        }
+      },
+      {
+        id: 2,
+        shortLabel: "Clue 2",
+        tag: "CLUE #2 — LAB REPORT",
+        text: "We found a clear fingerprint on the vault handle! Our lab confirmed the thief is left-handed.",
+        instruction: "Click the remaining right-handed suspect to cross them out using <strong>can't</strong>.",
+        actionType: "eliminate",
+        requiredModal: "can't",
+        targets: ["orion"],
+        wrongHint: "Check the Hand info on this card! Clue #2 says the thief is left-handed.",
+        reasons: {
+          orion: {
+            correct: "he is right-handed, not left-handed.",
+            distractors: [
+              "he has a confirmed airport alibi.",
+              "he has a hacking laptop."
+            ]
+          }
+        }
+      },
+      {
+        id: 3,
+        shortLabel: "Clue 3",
+        tag: "CLUE #3 — SURVEILLANCE FOOTAGE",
+        text: "A blurry surveillance camera caught the thief in the hallway. The thief was NOT wearing regular glasses.",
+        instruction: "Click the 2 suspects wearing regular glasses to cross them out using <strong>can't</strong>.",
+        actionType: "eliminate",
+        requiredModal: "can't",
+        targets: ["iris", "vega"],
+        wrongHint: "Look closely at their Disguise / Look! Clue #3 says the thief was NOT wearing regular glasses.",
+        reasons: {
+          iris: {
+            correct: "she wears regular glasses.",
+            distractors: [
+              "she wears black sunglasses.",
+              "she is right-handed."
+            ]
+          },
+          vega: {
+            correct: "she wears regular glasses.",
+            distractors: [
+              "she was in Paris at midnight.",
+              "she wears a baseball cap."
+            ]
+          }
+        }
+      },
+      {
+        id: 4,
+        shortLabel: "Clue 4",
+        tag: "CLUE #4 — THE LASER GRID",
+        text: "The laser grid wasn't cut or broken — it was hacked digitally! To infiltrate the vault, the thief needed a hacking laptop.",
+        instruction: "Click the suspect who does NOT have a hacking laptop to cross them out using <strong>can't</strong>.",
+        actionType: "eliminate",
+        requiredModal: "can't",
+        targets: ["lynx"],
+        wrongHint: "Check their Gadget! Clue #4 says the thief needed a hacking laptop.",
+        reasons: {
+          lynx: {
+            correct: "he only has a Fake ID, not a hacking laptop.",
+            distractors: [
+              "he wears regular glasses.",
+              "he was interrogated by the Boss."
+            ]
+          }
+        }
+      },
+      {
+        id: 5,
+        shortLabel: "Clue 5",
+        tag: "CLUE #5 — NIGHT GUARD'S TESTIMONY",
+        text: "The night guard saw the thief running out in a cleaner's uniform... and wearing black sunglasses at midnight!",
+        instruction: "Step 1: Cross out the suspect without sunglasses (<strong>can't</strong>). Step 2: Accuse the double agent (<strong>must</strong>)!",
+        actionType: "eliminate_then_accuse",
+        eliminateTarget: "raven",
+        accuseTarget: "onyx",
+        wrongHintEliminate: "Check their Look! Who is NOT wearing black sunglasses?",
+        wrongHintAccuse: "Only one suspect matches every single clue! Click Agent Onyx to accuse her using MUST.",
+        reasons: {
+          raven: {
+            correct: "he wears a baseball cap and doesn't wear sunglasses.",
+            distractors: [
+              "he doesn't have a hacking laptop.",
+              "he is right-handed."
+            ]
+          },
+          onyx: {
+            correct: "she is left-handed, has a hacking laptop, and wears a cleaner's uniform with black sunglasses!",
+            distractors: [
+              "she was in Paris on airport surveillance.",
+              "she wears a doctor's white coat."
+            ]
+          }
+        }
+      },
+      {
+        id: 6,
+        shortLabel: "Bonus",
+        tag: "BONUS CLUE #6 — FIND THE ACCOMPLICE!",
+        text: "Wait a second! The thief didn't work alone — she had an accomplice who helped her get past the front gate! Near the gate, we found a dropped Fake ID and a white button from a doctor's coat. Who is the accomplice?",
+        instruction: "All other dossiers are open again! Click the accomplice and prove it using <strong>must</strong>.",
+        actionType: "accuse_accomplice",
+        requiredModal: "must",
+        targets: ["iris"],
+        wrongHint: "Check Clue #6 carefully! Who has a Fake ID AND wears a doctor's white coat?",
+        reasons: {
+          iris: {
+            correct: "she has a Fake ID and wears a doctor's white coat!",
+            distractors: [
+              "she wears a red scarf and black sunglasses.",
+              "she has a grappling hook."
+            ]
+          }
+        }
+      }
+    ];
+
+    // =========================================================
+    // 4. GAME STATE
+    // =========================================================
+    let currentStageIdx = 0;
+    let gameMode = "interactive";
+    let suspectStatus = {};
+    let stage5Phase = "eliminate";
+    let mistakes = 0;
+    let builtSentences = [];
+
+    let activeSuspectId = null;
+    let activeAction = null;
+    let selectedModalVerb = null;
+    let selectedReasonIdx = null;
+    let currentShuffledReasons = [];
+
+    // =========================================================
+    // 5. INITIALIZATION & RENDERING
+    // =========================================================
+    function initGame() {
+      currentStageIdx = 0;
+      stage5Phase = "eliminate";
+      mistakes = 0;
+      builtSentences = [];
+      SUSPECTS.forEach(s => { suspectStatus[s.id] = "active"; });
+      hideFeedback();
+      document.getElementById("victoryModal").classList.add("hidden");
+      document.getElementById("checkpointModal").classList.add("hidden");
+      document.getElementById("twistModal").classList.add("hidden");
+      document.getElementById("actionModal").classList.add("hidden");
+      document.getElementById("zoomModal").classList.add("hidden");
+      renderAll();
+    }
+
+    function resetGame() {
+      initGame();
+    }
+
+    function setMode(mode) {
+      gameMode = mode;
+      const btnI = document.getElementById("btnModeInteractive");
+      const btnS = document.getElementById("btnModeSpeaking");
+      if (mode === "interactive") {
+        btnI.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-[#8b5a2b] text-[#f5efe6] shadow cursor-pointer";
+        btnS.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-[#b7c4d6] hover:text-white cursor-pointer";
+      } else {
+        btnS.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-[#1b3154] text-[#f5efe6] shadow cursor-pointer";
+        btnI.className = "px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-[#b7c4d6] hover:text-white cursor-pointer";
+      }
+    }
+
+    function renderAll() {
+      renderProgressBar();
+      renderCluePanel();
+      renderSuspectBoard();
+      document.getElementById("accuracyBadge").textContent = `Mistakes: ${mistakes}`;
+    }
+
+    function renderProgressBar() {
+      const container = document.getElementById("progressBar");
+      container.innerHTML = STAGES.map((st, idx) => {
+        const isDone = idx < currentStageIdx;
+        const isCurrent = idx === currentStageIdx;
+        let classes = "font-mono-spy text-[11px] font-bold px-2.5 py-1 rounded-lg whitespace-nowrap flex items-center gap-1.5 transition-all ";
+        if (isDone) {
+          classes += "bg-[#5c3a21]/60 text-[#f3d5b5] border border-[#b07d4f]";
+        } else if (isCurrent) {
+          classes += "bg-[#d4a373] text-[#0b1628] shadow";
+        } else {
+          classes += "bg-[#0b1628] text-[#7c90ac] border border-[#22395c]";
+        }
+        const arrow = idx < STAGES.length - 1 ? `<span class="text-[#4a6285] text-xs">→</span>` : "";
+        return `<div class="${classes}">${isDone ? "✓" : ""} ${st.shortLabel}</div>${arrow}`;
+      }).join("");
+    }
+
+    function renderCluePanel() {
+      const stage = STAGES[currentStageIdx];
+      document.getElementById("clueTag").textContent = stage.tag;
+      document.getElementById("clueText").innerHTML = highlightVocab(stage.text);
+
+      const counterEl = document.getElementById("clueTargetCounter");
+      const instrEl = document.getElementById("clueInstruction");
+
+      if (stage.actionType === "eliminate") {
+        const remaining = stage.targets.filter(id => suspectStatus[id] === "active").length;
+        counterEl.textContent = `Remaining to cross out: ${remaining}`;
+        instrEl.innerHTML = stage.instruction;
+      } else if (stage.actionType === "eliminate_then_accuse") {
+        if (stage5Phase === "eliminate") {
+          counterEl.textContent = "Step 5A: Cross out 1 innocent";
+          instrEl.innerHTML = "Click the suspect who is NOT wearing black sunglasses to stamp <strong>INNOCENT ❌</strong>.";
+        } else {
+          counterEl.textContent = "Step 5B: Accuse the Double Agent!";
+          instrEl.innerHTML = "Only 1 suspect remains! Click Agent Onyx to <strong>ACCUSE ✅</strong> using <strong>must</strong>.";
+        }
+      } else if (stage.actionType === "accuse_accomplice") {
+        counterEl.textContent = "Bonus: Catch 1 Accomplice";
+        instrEl.innerHTML = stage.instruction;
+      }
+    }
+
+    function renderSuspectBoard() {
+      const grid = document.getElementById("suspectGrid");
+      grid.innerHTML = SUSPECTS.map(s => {
+        const status = suspectStatus[s.id];
+        let cardClass = "suspect-card paper-card p-3.5 flex flex-col justify-between gap-2.5 shadow-lg";
+        let stampHTML = "";
+
+        if (status === "innocent") {
+          cardClass += " is-innocent";
+          stampHTML = `<div class="stamp-overlay"><div class="stamp-innocent">INNOCENT ❌</div></div>`;
+        } else if (status === "guilty") {
+          cardClass += " is-guilty";
+          stampHTML = `<div class="stamp-overlay"><div class="stamp-guilty">DOUBLE AGENT ✅</div></div>`;
+        } else if (status === "accomplice") {
+          cardClass += " is-accomplice";
+          stampHTML = `<div class="stamp-overlay"><div class="stamp-accomplice">ACCOMPLICE ✅</div></div>`;
+        }
+
+        return `
+          <div id="card-${s.id}" class="${cardClass}" onclick="handleSuspectClick('${s.id}')">
+            <button
+              type="button"
+              class="zoom-btn"
+              title="Inspect ${s.name} closer"
+              aria-label="Inspect ${s.name} dossier"
+              onclick="openZoomModal(event, '${s.id}')"
+            >🔍</button>
+            ${stampHTML}
+            <div class="flex items-center gap-3 border-b border-[#d4c3aa] pb-2.5 pr-8">
+              ${renderPortraitHTML(s, "w-16 h-16")}
+              <div class="min-w-0">
+                <div class="font-mono-spy text-[10px] uppercase tracking-widest text-[#8b5a2b] font-bold">Suspect File</div>
+                <h3 class="font-mono-spy text-base font-extrabold text-[#12233d] truncate">${s.name}</h3>
+                <span class="inline-block mt-0.5 text-[11px] font-semibold px-2 py-0.5 rounded bg-[#e4d7c3] text-[#3b2417]">
+                  ✋ ${s.hand}-handed
+                </span>
+              </div>
+            </div>
+
+            <div class="space-y-1.5 text-xs leading-snug">
+              <div>
+                <span class="font-bold text-[#8b5a2b] uppercase text-[10px] tracking-wider">Look:</span>
+                <span class="text-[#182232] font-medium"> ${highlightVocab(s.look)}</span>
+              </div>
+              <div>
+                <span class="font-bold text-[#8b5a2b] uppercase text-[10px] tracking-wider">Gadget:</span>
+                <span class="text-[#182232] font-medium"> ${highlightVocab(s.gadget)}</span>
+              </div>
+              <div class="bg-[#e8decb] rounded-lg p-2 border border-[#d4c3aa]">
+                <span class="font-bold text-[#12233d] uppercase text-[10px] tracking-wider block mb-0.5">Alibi at 00:00:</span>
+                <span class="text-[#233146]">${highlightVocab(s.alibi)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    // =========================================================
+    // 6. MAGNIFYING GLASS ZOOM MODAL
+    // =========================================================
+    function openZoomModal(event, suspectId) {
+      event.stopPropagation(); // Never trigger card elimination/deduction
+      const s = SUSPECTS.find(item => item.id === suspectId);
+      if (!s) return;
+
+      const status = suspectStatus[s.id];
+      const badge = document.getElementById("zoomStatusBadge");
+
+      if (status === "innocent") {
+        badge.textContent = "Innocent ❌";
+        badge.className = "font-mono-spy text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg bg-[#f9e8e6] text-[#b93829] border border-[#b93829]";
+      } else if (status === "guilty") {
+        badge.textContent = "Double Agent ✅";
+        badge.className = "font-mono-spy text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg bg-[#fef3c7] text-[#7c4d08] border border-[#d4a017]";
+      } else if (status === "accomplice") {
+        badge.textContent = "Accomplice ✅";
+        badge.className = "font-mono-spy text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg bg-[#e3eaf5] text-[#12233d] border border-[#12233d]";
+      } else {
+        badge.textContent = "Active Suspect";
+        badge.className = "font-mono-spy text-xs font-extrabold uppercase px-2.5 py-1 rounded-lg bg-[#5c3a21] text-[#f5efe6]";
+      }
+
+      document.getElementById("zoomName").textContent = s.name;
+      document.getElementById("zoomPortraitBox").innerHTML = `
+        <img
+          src="${s.image}"
+          alt="${s.name}"
+          class="w-full h-full portrait-img"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+        />
+        <div style="display:none;" class="w-full h-full flex-col items-center justify-center bg-gradient-to-b from-[#1b3154] to-[#0b1628] text-[#d4a373] p-4">
+          <svg class="w-20 h-20 opacity-85" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
+          </svg>
+          <span class="font-mono-spy text-xl font-extrabold tracking-widest mt-2">${s.initials}</span>
+        </div>
+      `;
+
+      document.getElementById("zoomLook").innerHTML = highlightVocab(s.look);
+      document.getElementById("zoomGadget").innerHTML = highlightVocab(s.gadget);
+      document.getElementById("zoomHand").textContent = `✋ ${s.hand}-handed`;
+      document.getElementById("zoomAlibi").innerHTML = highlightVocab(s.alibi);
+
+      document.getElementById("zoomModal").classList.remove("hidden");
+    }
+
+    function closeZoomModal() {
+      document.getElementById("zoomModal").classList.add("hidden");
+    }
+
+    // =========================================================
+    // 7. INTERACTION & GAMEPLAY LOGIC
+    // =========================================================
+    function handleSuspectClick(suspectId) {
+      if (suspectStatus[suspectId] !== "active") return;
+
+      hideFeedback();
+      const stage = STAGES[currentStageIdx];
+
+      let isValid = false;
+      let action = "eliminate";
+      let hint = stage.wrongHint;
+
+      if (stage.actionType === "eliminate") {
+        isValid = stage.targets.includes(suspectId);
+        action = "eliminate";
+      } else if (stage.actionType === "eliminate_then_accuse") {
+        if (stage5Phase === "eliminate") {
+          isValid = (suspectId === stage.eliminateTarget);
+          action = "eliminate";
+          hint = stage.wrongHintEliminate;
+        } else {
+          isValid = (suspectId === stage.accuseTarget);
+          action = "accuse";
+          hint = stage.wrongHintAccuse;
+        }
+      } else if (stage.actionType === "accuse_accomplice") {
+        isValid = stage.targets.includes(suspectId);
+        action = "accuse_accomplice";
+      }
+
+      if (!isValid) {
+        mistakes++;
+        document.getElementById("accuracyBadge").textContent = `Mistakes: ${mistakes}`;
+        const card = document.getElementById(`card-${suspectId}`);
+        card.classList.remove("shake-error");
+        void card.offsetWidth;
+        card.classList.add("shake-error");
+        showFeedback(`⚠️ ${hint}`, "error");
+        return;
+      }
+
+      openActionModal(suspectId, action);
+    }
+
+    function openActionModal(suspectId, action) {
+      activeSuspectId = suspectId;
+      activeAction = action;
+      selectedModalVerb = null;
+      selectedReasonIdx = null;
+
+      const suspect = SUSPECTS.find(s => s.id === suspectId);
+      const stage = STAGES[currentStageIdx];
+      const reasonData = stage.reasons[suspectId];
+
+      document.getElementById("modalTitle").textContent = suspect.name;
+      const badge = document.getElementById("modalBadge");
+
+      if (action === "eliminate") {
+        badge.textContent = "Cross Out Innocent ❌";
+        badge.className = "font-mono-spy text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-[#b93829]/25 text-[#fca5a5] border border-[#b93829]";
+      } else if (action === "accuse") {
+        badge.textContent = "Accuse Double Agent ✅";
+        badge.className = "font-mono-spy text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-[#d4a017]/20 text-[#f3d5b5] border border-[#d4a017]";
+      } else {
+        badge.textContent = "Catch Accomplice ✅";
+        badge.className = "font-mono-spy text-[11px] font-bold uppercase tracking-widest px-2 py-0.5 rounded bg-[#5c3a21] text-[#f5efe6] border border-[#d4a373]";
+      }
+
+      const interactiveBody = document.getElementById("interactiveBody");
+      const speakingBody = document.getElementById("speakingBody");
+
+      if (gameMode === "interactive") {
+        interactiveBody.classList.remove("hidden");
+        speakingBody.classList.add("hidden");
+
+        const verbs = ["can't", "must", "might", "mustn't"];
+        document.getElementById("modalVerbChoices").innerHTML = verbs.map(v => `
+          <button type="button" id="verb-${v.replace("'", "")}" onclick="selectModalVerb('${v.replace("'", "\\'")}')"
+            class="py-2.5 px-2 rounded-xl bg-[#0b1628] hover:bg-[#1b3154] border border-[#3b5278] font-mono-spy font-bold text-sm text-[#f5efe6] transition-all cursor-pointer">
+            ${v}
+          </button>
+        `).join("");
+
+        currentShuffledReasons = [
+          { text: reasonData.correct, isCorrect: true },
+          ...reasonData.distractors.map(d => ({ text: d, isCorrect: false }))
+        ].sort(() => Math.random() - 0.5);
+
+        document.getElementById("reasonChoices").innerHTML = currentShuffledReasons.map((r, idx) => `
+          <button type="button" id="reason-${idx}" onclick="selectReason(${idx})"
+            class="w-full text-left p-3 rounded-xl bg-[#0b1628] hover:bg-[#1b3154] border border-[#3b5278] text-xs sm:text-sm text-[#f5efe6] transition-all cursor-pointer">
+            ...because ${r.text}
+          </button>
+        `).join("");
+
+        document.getElementById("modalFeedback").classList.add("hidden");
+
+        const btnSubmit = document.getElementById("btnSubmitDeduction");
+        btnSubmit.textContent = action === "eliminate"
+          ? "Stamp INNOCENT ❌"
+          : (action === "accuse" ? "Accuse DOUBLE AGENT ✅" : "Arrest ACCOMPLICE ✅");
+      } else {
+        interactiveBody.classList.add("hidden");
+        speakingBody.classList.remove("hidden");
+
+        const modalWord = action === "eliminate" ? "can't" : "must";
+        const prompt = action === "accuse_accomplice"
+          ? `Say aloud: "The accomplice MUST be ${suspect.name} because..."`
+          : `Say aloud: "It ${modalWord.toUpperCase()} be ${suspect.name} because..."`;
+
+        document.getElementById("speakingPromptText").textContent = prompt;
+        document.getElementById("speakingHintText").textContent = `Key proof: ...because ${reasonData.correct}`;
+
+        const btnSpeak = document.getElementById("btnSpeakingStamp");
+        if (action === "eliminate") {
+          btnSpeak.textContent = "Stamp INNOCENT ❌";
+          btnSpeak.className = "w-full py-3 rounded-xl bg-[#b93829] hover:bg-[#cf4232] text-white font-bold text-sm tracking-wide transition-all shadow-lg cursor-pointer";
+        } else {
+          btnSpeak.textContent = action === "accuse" ? "Accuse DOUBLE AGENT ✅" : "Arrest ACCOMPLICE ✅";
+          btnSpeak.className = "w-full py-3 rounded-xl bg-[#8b5a2b] hover:bg-[#a66d35] text-white font-bold text-sm tracking-wide transition-all shadow-lg cursor-pointer";
+        }
+      }
+
+      document.getElementById("actionModal").classList.remove("hidden");
+    }
+
+    function closeActionModal() {
+      document.getElementById("actionModal").classList.add("hidden");
+    }
+
+    function selectModalVerb(verb) {
+      selectedModalVerb = verb;
+      ["can't", "must", "might", "mustn't"].forEach(v => {
+        const el = document.getElementById(`verb-${v.replace("'", "")}`);
+        if (v === verb) {
+          el.className = "py-2.5 px-2 rounded-xl bg-[#d4a373] text-[#0b1628] border-2 border-white font-mono-spy font-extrabold text-sm shadow cursor-pointer";
+        } else {
+          el.className = "py-2.5 px-2 rounded-xl bg-[#0b1628] hover:bg-[#1b3154] border border-[#3b5278] font-mono-spy font-bold text-sm text-[#f5efe6] transition-all cursor-pointer";
+        }
+      });
+
+      if (verb === "mustn't") {
+        showModalFeedback("🚫 Trap! Never use 'mustn't' for logical deduction — use 'can't' for 0% possibility!", "error");
+      } else {
+        document.getElementById("modalFeedback").classList.add("hidden");
+      }
+    }
+
+    function selectReason(idx) {
+      selectedReasonIdx = idx;
+      currentShuffledReasons.forEach((_, i) => {
+        const el = document.getElementById(`reason-${i}`);
+        if (i === idx) {
+          el.className = "w-full text-left p-3 rounded-xl bg-[#5c3a21] border-2 border-[#d4a373] text-xs sm:text-sm text-white font-semibold shadow cursor-pointer";
+        } else {
+          el.className = "w-full text-left p-3 rounded-xl bg-[#0b1628] hover:bg-[#1b3154] border border-[#3b5278] text-xs sm:text-sm text-[#f5efe6] transition-all cursor-pointer";
+        }
+      });
+    }
+
+    function showModalFeedback(msg, type) {
+      const fb = document.getElementById("modalFeedback");
+      fb.textContent = msg;
+      fb.classList.remove("hidden");
+      if (type === "error") {
+        fb.className = "rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium bg-[#b93829]/30 border border-[#b93829] text-[#fecaca]";
+      } else {
+        fb.className = "rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium bg-[#5c3a21]/60 border border-[#d4a373] text-[#f5efe6]";
+      }
+    }
+
+    function submitDeduction() {
+      if (!selectedModalVerb || selectedReasonIdx === null) {
+        showModalFeedback("Please choose BOTH a modal verb and a reason first!", "error");
+        return;
+      }
+
+      if (selectedModalVerb === "mustn't") {
+        mistakes++;
+        document.getElementById("accuracyBadge").textContent = `Mistakes: ${mistakes}`;
+        showModalFeedback("🚫 Trap! Never use 'mustn't' for logical deduction — use 'can't' for 0% possibility!", "error");
+        return;
+      }
+
+      const requiredModal = activeAction === "eliminate" ? "can't" : "must";
+      if (selectedModalVerb !== requiredModal) {
+        mistakes++;
+        document.getElementById("accuracyBadge").textContent = `Mistakes: ${mistakes}`;
+        const tip = requiredModal === "can't"
+          ? "Not quite! We are 100% sure this suspect is NOT the thief (0% possibility). Which modal means 0%?"
+          : "Not quite! We are 100% sure this suspect IS guilty. Which modal means 100% sure true?";
+        showModalFeedback(tip, "error");
+        return;
+      }
+
+      if (!currentShuffledReasons[selectedReasonIdx].isCorrect) {
+        mistakes++;
+        document.getElementById("accuracyBadge").textContent = `Mistakes: ${mistakes}`;
+        showModalFeedback("Check the suspect's dossier again — that reason doesn't match the clue!", "error");
+        return;
+      }
+
+      applyValidAction();
+    }
+
+    function confirmSpeakingStamp() {
+      applyValidAction();
+    }
+
+    function applyValidAction() {
+      const suspect = SUSPECTS.find(s => s.id === activeSuspectId);
+      const stage = STAGES[currentStageIdx];
+      const proof = stage.reasons[activeSuspectId].correct;
+
+      if (activeAction === "eliminate") {
+        suspectStatus[activeSuspectId] = "innocent";
+        builtSentences.push(`It <strong>can't</strong> be ${suspect.name} because ${proof}`);
+      } else if (activeAction === "accuse") {
+        suspectStatus[activeSuspectId] = "guilty";
+        builtSentences.push(`It <strong>must</strong> be ${suspect.name} because ${proof}`);
+      } else if (activeAction === "accuse_accomplice") {
+        suspectStatus[activeSuspectId] = "accomplice";
+        builtSentences.push(`The accomplice <strong>must</strong> be ${suspect.name} because ${proof}`);
+      }
+
+      closeActionModal();
+      renderAll();
+      checkStageProgression();
+    }
+
+    function checkStageProgression() {
+      const stage = STAGES[currentStageIdx];
+
+      if (stage.actionType === "eliminate") {
+        const allDone = stage.targets.every(id => suspectStatus[id] === "innocent");
+        if (allDone) {
+          if (stage.id === 4) {
+            document.getElementById("checkpointFeedback").classList.add("hidden");
+            document.getElementById("checkpointModal").classList.remove("hidden");
+          } else {
+            currentStageIdx++;
+            showFeedback(`✅ Great deduction! ${STAGES[currentStageIdx].tag} unlocked.`, "success");
+            renderAll();
+          }
+        }
+      } else if (stage.actionType === "eliminate_then_accuse") {
+        if (stage5Phase === "eliminate" && suspectStatus[stage.eliminateTarget] === "innocent") {
+          stage5Phase = "accuse";
+          showFeedback("🎯 Only ONE suspect remains! Click Agent Onyx to accuse her using MUST!", "success");
+          renderAll();
+        } else if (stage5Phase === "accuse" && suspectStatus[stage.accuseTarget] === "guilty") {
+          setTimeout(() => {
+            document.getElementById("twistModal").classList.remove("hidden");
+          }, 550);
+        }
+      } else if (stage.actionType === "accuse_accomplice") {
+        if (suspectStatus["iris"] === "accomplice") {
+          setTimeout(() => {
+            showVictoryScreen();
+          }, 600);
+        }
+      }
+    }
+
+    // =========================================================
+    // 8. 50/50 CHECKPOINT, BONUS ROUND & VICTORY REPORT
+    // =========================================================
+    function checkCheckpoint(choice) {
+      const fb = document.getElementById("checkpointFeedback");
+      fb.classList.remove("hidden");
+
+      if (choice === "might / could") {
+        fb.className = "rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium bg-[#5c3a21]/70 border border-[#d4a373] text-[#f5efe6]";
+        fb.textContent = "✅ Spot on! 'Might / could' = 50% possibility. Unlocking Clue #5...";
+        builtSentences.push(`It <strong>might / could</strong> be Agent Raven or Agent Onyx! (50/50)`);
+        setTimeout(() => {
+          document.getElementById("checkpointModal").classList.add("hidden");
+          currentStageIdx = 4;
+          renderAll();
+        }, 1000);
+      } else if (choice === "mustn't") {
+        mistakes++;
+        document.getElementById("accuracyBadge").textContent = `Mistakes: ${mistakes}`;
+        fb.className = "rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium bg-[#b93829]/30 border border-[#b93829] text-[#fecaca]";
+        fb.textContent = "🚫 Trap! Never use 'mustn't' for logical deduction!";
+      } else {
+        mistakes++;
+        document.getElementById("accuracyBadge").textContent = `Mistakes: ${mistakes}`;
+        fb.className = "rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium bg-[#b93829]/30 border border-[#b93829] text-[#fecaca]";
+        fb.textContent = "Not quite! We are NOT 100% sure yet — it's a 50/50 possibility. Try again!";
+      }
+    }
+
+    function startBonusRound() {
+      document.getElementById("twistModal").classList.add("hidden");
+      SUSPECTS.forEach(s => {
+        if (s.id !== "onyx") {
+          suspectStatus[s.id] = "active";
+        }
+      });
+      currentStageIdx = 5;
+      hideFeedback();
+      renderAll();
+    }
+
+    function showVictoryScreen() {
+      let rank = "Master Detective";
+      if (mistakes >= 1 && mistakes <= 3) rank = "Senior Secret Agent";
+      else if (mistakes > 3) rank = "Field Investigator";
+
+      const onyx = SUSPECTS.find(s => s.id === "onyx");
+      const iris = SUSPECTS.find(s => s.id === "iris");
+
+      document.getElementById("victoryOnyxImg").innerHTML = `
+        <img src="${onyx.image}" alt="${onyx.name}" class="w-full h-full portrait-img"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div style="display:none;" class="w-full h-full items-center justify-center font-mono-spy font-extrabold text-[#d4a373]">AO</div>
+      `;
+      document.getElementById("victoryIrisImg").innerHTML = `
+        <img src="${iris.image}" alt="${iris.name}" class="w-full h-full portrait-img"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+        <div style="display:none;" class="w-full h-full items-center justify-center font-mono-spy font-extrabold text-[#d4a373]">AI</div>
+      `;
+
+      document.getElementById("rankBadge").textContent = `Rank: ${rank}`;
+      document.getElementById("finalStats").textContent = `Mistakes: ${mistakes}`;
+      document.getElementById("recapList").innerHTML = builtSentences
+        .map(s => `<li class="flex items-start gap-2"><span class="text-[#8b5a2b] font-bold">✓</span><span>${s}</span></li>`)
+        .join("");
+      document.getElementById("victoryModal").classList.remove("hidden");
+    }
+
+    // =========================================================
+    // 9. FEEDBACK, GRAMMAR MODAL, VOCAB TOOLTIP & KEYBOARD
+    // =========================================================
+    function showFeedback(msg, type) {
+      const banner = document.getElementById("feedbackBanner");
+      const text = document.getElementById("feedbackText");
+      text.textContent = msg;
+      banner.classList.remove("hidden");
+      if (type === "error") {
+        banner.className = "mt-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2 bg-[#b93829]/30 border border-[#e05a47] text-[#fee2e2]";
+      } else {
+        banner.className = "mt-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-2 bg-[#5c3a21]/65 border border-[#d4a373] text-[#f5efe6]";
+      }
+    }
+
+    function hideFeedback() {
+      document.getElementById("feedbackBanner").classList.add("hidden");
+    }
+
+    function openGrammarModal() {
+      document.getElementById("grammarModal").classList.remove("hidden");
+    }
+
+    function closeGrammarModal() {
+      document.getElementById("grammarModal").classList.add("hidden");
+    }
+
+    let tooltipTimer = null;
+    function showVocabTooltip(event, key) {
+      event.stopPropagation();
+      const entry = VOCAB_GLOSSARY[key];
+      if (!entry) return;
+
+      const tooltip = document.getElementById("vocabTooltip");
+      document.getElementById("tooltipWord").textContent = key;
+      document.getElementById("tooltipUa").textContent = entry.ua;
+      document.getElementById("tooltipEn").textContent = entry.en;
+
+      tooltip.classList.remove("hidden");
+      const rect = event.target.getBoundingClientRect();
+      const top = Math.max(12, rect.top - tooltip.offsetHeight - 10);
+      const left = Math.min(window.innerWidth - tooltip.offsetWidth - 12, Math.max(12, rect.left));
+      tooltip.style.top = `${top}px`;
+      tooltip.style.left = `${left}px`;
+
+      clearTimeout(tooltipTimer);
+      tooltipTimer = setTimeout(() => {
+        tooltip.classList.add("hidden");
+      }, 3600);
+    }
+
+    document.addEventListener("click", () => {
+      document.getElementById("vocabTooltip").classList.add("hidden");
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeZoomModal();
+        closeGrammarModal();
+      }
+    });
+
+    window.onload = initGame;
+  </script>
+</body>
+</html>
